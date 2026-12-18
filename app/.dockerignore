@@ -1,0 +1,4 @@
+# Built for macOS, not Linux. The image installs its own.
+node_modules
+# Your local todos. Without this line, they go into the image.
+*.db

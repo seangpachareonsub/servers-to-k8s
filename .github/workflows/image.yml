@@ -1,0 +1,38 @@
+name: image
+
+on:
+  push:
+    branches: [main]
+
+# GITHUB_TOKEN gets only these rights: read the code, push packages (GHCR).
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest # an amd64 machine
+    steps:
+      - uses: actions/checkout@v4
+
+      # QEMU emulates an arm64 CPU, so this amd64 runner can build the arm64 image.
+      - uses: docker/setup-qemu-action@v3
+
+      # buildx (BuildKit) can build for many platforms and push them under one tag.
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: app
+          platforms: linux/amd64,linux/arm64
+          push: true
+          # The SHA tag never moves, so you can always deploy or roll back to it. "latest" moves on every push.
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+            ghcr.io/${{ github.repository }}:latest

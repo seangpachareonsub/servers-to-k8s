@@ -40,4 +40,10 @@ app.post("/todos/:id/delete", (req, res) => {
 // Stage 5 load balancer and Stage 6 probes check this.
 app.get("/health", (_req, res) => res.send("ok"));
 
-app.listen(PORT, () => console.log(`todo listening on :${PORT}, db ${DB_PATH}`));
+const server = app.listen(PORT, () => console.log(`todo listening on :${PORT}, db ${DB_PATH}`));
+
+// Docker and Kubernetes stop a container with SIGTERM. As PID 1, Node ignores it unless we handle it.
+process.on("SIGTERM", () => {
+  console.log("SIGTERM: closing server");
+  server.close(() => db.close());
+});
